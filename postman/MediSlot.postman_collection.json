@@ -1,0 +1,275 @@
+{
+  "info": {
+    "name": "MediSlot API (ITUE301 Set B)",
+    "description": "Run requests top to bottom. Login requests save tokens into collection variables automatically. Set the doctorId variable to Dr. Ananya Sharma's _id (copy it from GET /doctors) because request 3 logs in as her, and set appointmentDate to a future YYYY-MM-DD.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "patientEmail",
+      "value": "patient1@test.com"
+    },
+    {
+      "key": "patientToken",
+      "value": ""
+    },
+    {
+      "key": "doctorToken",
+      "value": ""
+    },
+    {
+      "key": "doctorId",
+      "value": "PASTE_AVAILABLE_DOCTOR_ID"
+    },
+    {
+      "key": "appointmentDate",
+      "value": "2027-01-15"
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Register patient",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"secret123\",\n  \"phone\": \"9876543210\",\n  \"role\": \"admin\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Login patient",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.token) pm.collectionVariables.set('patientToken', j.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"secret123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Login doctor (seeded)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.token) pm.collectionVariables.set('doctorToken', j.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"ananya.sharma@medislot.com\",\n  \"password\": \"Doctor@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. GET doctors (X-Cache MISS/HIT)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/doctors"
+      }
+    },
+    {
+      "name": "5. Book appointment (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.appointment) pm.collectionVariables.set('appointmentId', j.appointment._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{patientToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{appointmentDate}}\",\n  \"timeSlot\": \"10:30\",\n  \"visitType\": \"video\",\n  \"fee\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Book SAME slot again (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{patientToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{appointmentDate}}\",\n  \"timeSlot\": \"10:30\",\n  \"visitType\": \"in-person\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. My appointments",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{patientToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments/my"
+      }
+    },
+    {
+      "name": "8. Doctor: status -> checked-in",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"checked-in\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Doctor: skip to completed (400)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Cancel appointment (owner) – returns 400 if already checked-in; run before step 8 to see 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{patientToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/appointments/{{appointmentId}}/cancel"
+      }
+    },
+    {
+      "name": "11. Doctor: toggle availability (invalidates cache)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{doctorToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/doctors/{{doctorId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "12. No token (401)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/appointments/my"
+      }
+    },
+    {
+      "name": "13. Unknown route (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/does-not-exist"
+      }
+    }
+  ]
+}

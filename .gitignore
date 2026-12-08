@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment files – never commit real credentials
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Build output
+dist/
+dist-eager/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
