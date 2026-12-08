@@ -6,10 +6,10 @@ MediSlot is a full-stack MERN application in which patients register, log in, bo
 
 | | |
 |---|---|
-| **Student name** | _fill in_ |
-| **Roll number** | _fill in_ |
-| **Batch** | _fill in_ |
-| **Repository** | `itue301-exam-[roll-number]-[batch]` |
+| **Student name** | Bhavik Rabadiya |
+| **Roll number** | 24DCE115 |
+| **Batch** | B |
+| **Repository** | `itue301-exam-24DCE115-B` |
 | **Final commit SHA** | _fill in (see §17)_ |
 
 ---
