@@ -96,6 +96,34 @@ medislot/
 
 The three collections (`users`, `doctors`, `appointments`) and all indexes are created automatically when the server starts (`syncIndexes()` in `config/db.js`).
 
+### Database Schemas, Validation & Indexes
+
+- **`users` (`backend/models/User.js`)** – `timestamps: true`
+  - `name`: required `String` (trimmed)
+  - `email`: required, unique, lowercase `String` (trimmed, email regex validated)
+  - `password`: required `String`, `select: false` (stripped by `toJSON` transform)
+  - `phone`: required `String` (exactly 10 digits `/^\d{10}$/`)
+  - `role`: enum `['patient', 'doctor', 'admin']`, default `'patient'`
+  - `doctorProfile`: `ObjectId` ref `'Doctor'`, default `null` (set for seeded doctor accounts)
+- **`doctors` (`backend/models/Doctor.js`)** – `timestamps: true`
+  - `name`: required `String` (trimmed)
+  - `specialization`: required `String` (trimmed)
+  - `consultationFee`: required `Number`, `min: 100`, `max: 5000`
+  - `isAvailable`: `Boolean`, default `true`
+- **`appointments` (`backend/models/Appointment.js`)** – `timestamps: true`
+  - `appointmentNo`: required, unique `String`
+  - `patientId`: required `ObjectId` ref `'User'`
+  - `doctorId`: required `ObjectId` ref `'Doctor'`
+  - `date`: required `Date` (stored at `00:00:00.000 UTC`)
+  - `timeSlot`: required `String`, enum `['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30']`
+  - `visitType`: `String`, enum `['in-person', 'video']`, default `'in-person'`
+  - `fee`: `Number`, `min: 0`
+  - `status`: `String`, enum `['booked', 'checked-in', 'in-consultation', 'completed', 'cancelled']`, default `'booked'`
+  - **Indexes:**
+    - `appointmentNo_1`: `{ appointmentNo: 1 }` (`unique: true`)
+    - `uniq_active_doctor_slot`: `{ doctorId: 1, date: 1, timeSlot: 1 }` (`unique: true`, `partialFilterExpression: { status: { $in: ['booked', 'checked-in', 'in-consultation', 'completed'] } }`)
+    - `{ patientId: 1, date: -1 }`
+
 ## 6. Environment variables
 
 `backend/.env` (copy from `backend/.env.example`):
